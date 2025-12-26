@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, FlatList, StyleSheet, Text, ActivityIndicator, RefreshControl } from 'react-native';
+import { View, FlatList, StyleSheet, Text, ActivityIndicator, RefreshControl, Alert } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import * as SQLite from 'expo-sqlite';
 import Toast from 'react-native-toast-message';
-import { getDBConnection, createTable, getTracks, updateTrackInfo } from '../db';
+import { getDBConnection, createTable, getTracks, updateTrackInfo, deleteTrack } from '../db';
 import { ITrack } from '../types';
 import { TrackingCard } from '../components/TrackingCard';
 import { FAB } from '../components/FAB';
@@ -98,6 +98,38 @@ export const DashboardScreen = () => {
     }
   };
 
+  const handleDelete = (track: ITrack) => {
+      Alert.alert(
+          'Delete Package',
+          `Are you sure you want to delete "${track.name}"? This action cannot be undone.`,
+          [
+              { text: 'Cancel', style: 'cancel' },
+              { 
+                  text: 'Delete', 
+                  style: 'destructive',
+                  onPress: async () => {
+                      if (!db) return;
+                      try {
+                          await deleteTrack(db, track.id);
+                          Toast.show({
+                              type: 'success',
+                              text1: 'Package Deleted'
+                          });
+                          loadTracks();
+                      } catch (e) {
+                          console.error('Delete error', e);
+                          Toast.show({
+                              type: 'error',
+                              text1: 'Error',
+                              text2: 'Could not delete package.'
+                          });
+                      }
+                  }
+              }
+          ]
+      );
+  };
+
   const handleAdd = () => {
     navigation.navigate('AddPackage');
   };
@@ -107,6 +139,7 @@ export const DashboardScreen = () => {
         track={item} 
         onPress={() => {}} 
         onRefresh={() => handleRefreshTrack(item)}
+        onDelete={() => handleDelete(item)}
         refreshing={refreshingIds.includes(item.id)}
     />
   );
