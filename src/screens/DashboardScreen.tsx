@@ -2,15 +2,18 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { View, FlatList, StyleSheet, Text, ActivityIndicator, RefreshControl } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import * as SQLite from 'expo-sqlite';
-import { getDBConnection, createTable, getTracks } from '../db';
+import Toast from 'react-native-toast-message';
+import { getDBConnection, createTable, getTracks, updateTrackInfo } from '../db';
 import { ITrack } from '../types';
 import { TrackingCard } from '../components/TrackingCard';
 import { FAB } from '../components/FAB';
 import { TOP_COLORS, SPACING } from '../theme';
+import { getCarrierClient } from '../api';
 
 export const DashboardScreen = () => {
   const [tracks, setTracks] = useState<ITrack[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshingIds, setRefreshingIds] = useState<number[]>([]);
   const navigation = useNavigation<any>();
   const [db, setDb] = useState<SQLite.SQLiteDatabase | null>(null);
 
@@ -26,11 +29,10 @@ export const DashboardScreen = () => {
       }
     };
     init();
-  }, []);
+  },[]);
 
   const loadTracks = useCallback(async () => {
     if (!db) return;
-    setLoading(true);
     try {
       const storedTracks = await getTracks(db);
       setTracks(storedTracks);
@@ -47,12 +49,68 @@ export const DashboardScreen = () => {
     }, [loadTracks])
   );
 
+  const handleRefreshTrack = async (track: ITrack) => {
+    if (!db) return;
+    setRefreshingIds(prev => [...prev, track.id]);
+    
+    try {
+      const client = getCarrierClient(track.carrier);
+      // Assume action is ecommerce for CA, or derived from stored info if we had more varied params
+      const updateResponse = await client.updateTrack({ 
+        tracking_code: track.tracking_code, 
+        action: 'ecommerce' 
+      });
+      
+      const hasChanges = updateResponse.last_track_datetime !== track.last_track_datetime;
+      
+      if (hasChanges) {
+          await updateTrackInfo(
+              db, 
+              track.id, 
+              updateResponse.last_status, 
+              updateResponse.last_track, 
+              updateResponse.last_track_datetime
+          );
+          
+          Toast.show({
+              type: 'success',
+              text1: 'Updated',
+              text2: `New status: ${updateResponse.last_status}`
+          });
+          
+          // Refresh list
+          loadTracks();
+      } else {
+          Toast.show({
+              type: 'info',
+              text1: 'Updated',
+              text2: 'No changes detected.'
+          });
+      }
+      
+    } catch (error) {
+      console.log(error);
+      Toast.show({
+        type: 'error',
+        text1: 'Update Failed',
+        text2: 'Could not fetch latest status.'
+      });
+    } finally {
+        setRefreshingIds(prev => prev.filter(id => id !== track.id));
+    }
+  };
+
   const handleAdd = () => {
     navigation.navigate('AddPackage');
   };
 
   const renderItem = ({ item }: { item: ITrack }) => (
-    <TrackingCard track={item} onPress={() => {}} />
+    <TrackingCard 
+        track={item} 
+        onPress={() => {}} 
+        onRefresh={() => handleRefreshTrack(item)}
+        refreshing={refreshingIds.includes(item.id)}
+    />
   );
 
   return (
