@@ -9,10 +9,11 @@ export interface ITrack {
     last_track_datetime: string | null; // ISO string
 }
 
-export type CarrierType = 'CORREO_ARGENTINO_ECOMMERCE';
+export type CarrierType = 'CORREO_ARGENTINO_ECOMMERCE' | 'CORREO_ARGENTINO_ONDNC';
 
 export const CARRIERS: { label: string; value: CarrierType }[] = [
     { label: 'Correo Argentino E-Commerce', value: 'CORREO_ARGENTINO_ECOMMERCE' },
+    { label: 'Correo Argentino (Nacional)', value: 'CORREO_ARGENTINO_ONDNC' },
 ];
 
 export interface TrackEvent {

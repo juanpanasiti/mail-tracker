@@ -30,10 +30,8 @@ export const AddPackageScreen = () => {
       // 1. Fetch initial status
       const client = getCarrierClient(carrier);
       // Determine params based on carrier
-      // For now we know it's CA and it uses action='ecommerce' implicitly or explicit in params helper
       const updateResponse = await client.updateTrack({ 
-        tracking_code: trackingCode, 
-        action: 'ecommerce' 
+        tracking_code: trackingCode
       });
 
       initialStatus = updateResponse.last_status;

@@ -55,10 +55,8 @@ export const DashboardScreen = () => {
     
     try {
       const client = getCarrierClient(track.carrier);
-      // Assume action is ecommerce for CA, or derived from stored info if we had more varied params
       const updateResponse = await client.updateTrack({ 
-        tracking_code: track.tracking_code, 
-        action: 'ecommerce' 
+        tracking_code: track.tracking_code,
       });
       
       const hasChanges = updateResponse.last_track_datetime !== track.last_track_datetime;
